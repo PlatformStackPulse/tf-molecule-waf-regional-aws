@@ -1,6 +1,18 @@
 # Changelog
 
 
+<a name="v1.1.0"></a>
+## [v1.1.0](https://github.com/PlatformStackPulse/Terraform-module-base-template/compare/v1.0.1-feat-implement-molecule.5...v1.1.0) (2026-05-27)
+
+### Documentation
+
+- **changelog:** update CHANGELOG.md [skip ci] ([bd1e04d](https://github.com/PlatformStackPulse/Terraform-module-base-template/commit/bd1e04d58ff7b323ae4267f1f52a54bb793be905))
+
+### Features
+
+- implement tf-molecule-waf-regional-aws ([#2](https://github.com/PlatformStackPulse/Terraform-module-base-template/issues/2)) ([1a80011](https://github.com/PlatformStackPulse/Terraform-module-base-template/commit/1a800112e6089198d10b797d0b7dc7ba858c0443))
+
+
 <a name="v1.0.1-feat-implement-molecule.5"></a>
 ## [v1.0.1-feat-implement-molecule.5](https://github.com/PlatformStackPulse/Terraform-module-base-template/compare/v1.0.0...v1.0.1-feat-implement-molecule.5) (2026-05-27)
 
