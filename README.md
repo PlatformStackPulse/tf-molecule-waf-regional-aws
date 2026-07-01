@@ -1,4 +1,6 @@
-# Terraform Module Template
+# tf-molecule-waf-regional-aws
+
+> Regional AWS WAFv2 molecule — composes IP sets, regex pattern sets, custom rule groups, a Web ACL, resource associations, and logging into one protection stack for ALB / API Gateway.
 
 <!-- Badges: Update REPO_OWNER/REPO_NAME after creating from template -->
 [![CI](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
@@ -9,22 +11,19 @@
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blue?logo=terraform)
 ![License](https://img.shields.io/github/license/PlatformStackPulse/terraform-atom-molecule-module-template)
 
-A production-ready template for creating Terraform modules following the **one module per repository** best practice, with built-in CI/CD, security scanning, testing, documentation generation, and publishing to public registries.
+A regional AWS WAFv2 protection molecule. It wires together the PlatformStackPulse WAFv2 atoms behind a single, `context`-aware (tf-label) interface so you can protect regional resources (Application Load Balancers, API Gateway stages, AppSync, Cognito) with one module block.
 
 ## Features
 
-- **One Module Per Repo** — Module lives at the root; no nested `modules/` directory
-- **Registry Publishing** — Auto-publish to Terraform Registry, Artifactory, or GitLab on release
-- **Native Terraform Testing** — `terraform test` with mock providers (no external tools)
-- **Security Scanning** — Trivy IaC scanning for HIGH/CRITICAL vulnerabilities
-- **Linting** — TFLint with AWS ruleset (preset "all")
-- **Auto Documentation** — terraform-docs generates README sections on every commit
-- **GitHub Actions CI/CD** — Workflows for the full module lifecycle
-- **Auto Release** — CI passes on main → auto-tag → GitHub Release created
-- **Pre-Commit Hooks** — Format, validate, lint, docs, and security on every commit
-- **Conventional Commits** — Enforced commit message format
-- **Semantic Versioning** — Automated version management and releases
-- **DevContainer** — VS Code remote development ready
+- **Web ACL (REGIONAL)** — Creates a WAFv2 Web ACL with a configurable default action (`allow` / `block`) and arbitrary rule statements via `web_acl_rules`.
+- **IP Set** — Always-on allow/block IP set supporting IPv4 or IPv6 (`ip_addresses`, `ip_address_version`).
+- **Regex Pattern Set (optional)** — Created only when `regex_patterns` is non-empty.
+- **Custom Rule Group (optional)** — Created only when `custom_rule_group_capacity > 0`; carries your `custom_rules`.
+- **Resource Associations** — Attaches the Web ACL to every ARN in `resource_arns` (ALB, API GW, etc.) via `for_each`.
+- **Logging (optional)** — Streams WAF logs to a Kinesis Firehose / S3 / CloudWatch destination when `logging_destination_arn` is set, with optional `logging_redacted_fields`.
+- **tf-label context** — Consistent naming/tagging and an `enabled` switch through the shared `context` object; setting `enabled = false` plans nothing.
+- **Native Terraform Testing** — `terraform test` unit suite with a mock AWS provider (no AWS calls, no cost).
+- **CI/CD, Linting & Security** — GitHub Actions, TFLint (AWS ruleset), Trivy IaC scanning, terraform-docs, conventional commits, and auto-release.
 
 ## CI Pipeline
 
@@ -77,15 +76,36 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ## Usage
 
-### From GitHub
-
 ```hcl
-module "this" {
-  source = "github.com/PlatformStackPulse/terraform-aws-my-module?ref=v1.0.0"
+module "waf" {
+  source = "git::https://github.com/PlatformStackPulse/tf-molecule-waf-regional-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
+  # tf-label identity
+  namespace = "myorg"
+  stage     = "prod"
+  name      = "edge"
+
+  # Web ACL
+  default_action = "allow"
+  web_acl_rules = [
+    {
+      name     = "AWSManagedCommon"
+      priority = 1
+      # ... managed rule statement, override_action, visibility_config, etc.
+    }
+  ]
+
+  # IP set (allow/block list)
+  ip_address_version = "IPV4"
+  ip_addresses       = ["203.0.113.0/24"]
+
+  # Attach the Web ACL to regional resources (ALB, API Gateway stage, ...)
+  resource_arns = [
+    "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/my-alb/50dc6c495c0c9188"
+  ]
+
+  # Optional logging
+  logging_destination_arn = "arn:aws:firehose:eu-west-1:123456789012:deliverystream/aws-waf-logs-edge"
 
   tags = {
     Project = "example"
@@ -94,23 +114,7 @@ module "this" {
 }
 ```
 
-### From Terraform Registry
-
-```hcl
-module "this" {
-  source  = "PlatformStackPulse/my-module/aws"
-  version = "~> 1.0"
-
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
-
-  tags = {
-    Project = "example"
-    Owner   = "platform-engineering"
-  }
-}
-```
+To disable the whole stack without removing the module block, set `enabled = false`.
 
 ## Module Structure
 
@@ -332,6 +336,21 @@ No resources.
 | <a name="output_web_acl_arn"></a> [web\_acl\_arn](#output\_web\_acl\_arn) | The ARN of the Web ACL. |
 | <a name="output_web_acl_id"></a> [web\_acl\_id](#output\_web\_acl\_id) | The ID of the Web ACL. |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests live in `tests/unit/` and use a **mock AWS provider** — they run offline with no AWS credentials and create no resources. They assert on values that are known at plan time (the composed tf-label id, resource counts, and input pass-throughs).
+
+```bash
+# via Make
+make test-unit
+
+# or directly
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+```
+
+Integration tests (real AWS, opt-in) live in `tests/integration/` and run with `terraform test -test-directory=tests/integration`.
 
 ## Learning Materials
 
