@@ -80,7 +80,7 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ```hcl
 module "waf" {
-  source = "git::https://github.com/PlatformStackPulse/tf-molecule-waf-regional-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-molecule-waf-regional-aws.git?ref=v1.1.0"
 
   # tf-label identity
   namespace = "myorg"
